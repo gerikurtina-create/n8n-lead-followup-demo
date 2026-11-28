@@ -1,0 +1,359 @@
+{
+  "name": "Lead Follow-up: Reminder Sweep (synthetic demo)",
+  "nodes": [
+    {
+      "id": "Manual Start",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "Synthetic Clock",
+      "name": "Synthetic Clock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: {\"now\":\"2026-11-05T12:00:00Z\"} }];"
+      }
+    },
+    {
+      "id": "CRM Due Leads",
+      "name": "CRM Due Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/crm/due",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ now: $json.now }) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Plan Reminders",
+      "name": "Plan Reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Plan Reminders: checks the CRM due list and decides, lead by lead, who gets a reminder.\n// The CRM returns open leads whose follow-up date has passed. The workflow itself skips\n// leads that replied or booked a meeting, and re-checks the date instead of trusting the list.\nconst now = $('Synthetic Clock').first().json.now;\nconst res = $input.first().json;\nconst done = result => ({ json: { send: false, result: { schema_version: 1, ...result } } });\nconst ISO = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/;\nconst validTime = v => typeof v === 'string' && ISO.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().replace(/\\.\\d{3}Z$/, 'Z') === v;\n\nif (!validTime(now)) return [done({ lead_id: null, status: 'rejected', stage: 'clock', detail: 'invalid_now' })];\nif (res.error || res.statusCode !== 200) {\n  const detail = res.error ? (typeof res.error.status === 'number' ? 'http_' + res.error.status : 'no_response') : 'http_' + res.statusCode;\n  return [done({ lead_id: null, status: 'failed_crm', stage: 'due_list', detail })];\n}\nconst records = res.body && typeof res.body === 'object' && Array.isArray(res.body.leads) ? res.body.leads : null;\nif (!records || records.some(r => !r || typeof r !== 'object' || typeof r.lead_id !== 'string' || !/^lead-[a-z0-9-]{1,60}$/.test(r.lead_id))) {\n  return [done({ lead_id: null, status: 'failed_crm', stage: 'due_list', detail: 'invalid_crm_response' })];\n}\nif (records.length === 0) return [done({ lead_id: null, status: 'nothing_due', stage: 'plan', now })];\n\nconst items = [];\nconst seen = new Set();\nfor (const lead of records) {\n  if (seen.has(lead.lead_id)) continue; // never plan two reminders for one lead in one sweep\n  seen.add(lead.lead_id);\n  const skip = status => items.push(done({ lead_id: lead.lead_id, status, stage: 'plan' }));\n  if (lead.customer_replied === true) { skip('skipped_replied'); continue; }\n  if (lead.meeting_booked === true) { skip('skipped_meeting'); continue; }\n  if (lead.stage !== 'open') { skip('skipped_closed'); continue; }\n  if (lead.reply_state !== 'sent') { skip('skipped_no_first_reply'); continue; }\n  if (lead.reminder_state === 'sent') { skip('skipped_already_reminded'); continue; }\n  if (lead.reminder_state === 'unknown') { skip('skipped_needs_manual_check'); continue; }\n  if (!validTime(lead.follow_up_due_at) || Date.parse(lead.follow_up_due_at) > Date.parse(now)) { skip('skipped_not_due'); continue; }\n  items.push({ json: { send: true, lead: { lead_id: lead.lead_id, name: lead.name, email: lead.email, company: lead.company }, mail: {\n    idempotency_key: lead.lead_id + '-reminder-1',\n    lead_id: lead.lead_id,\n    kind: 'reminder',\n    to: lead.email,\n    subject: 'Following up on your message',\n    text: 'Hi ' + lead.name + ',\\n\\nWe wrote to you a couple of days ago about ' + lead.company + '. If it helps, just reply to this email with a good time to talk.\\n\\nBest regards,\\nThe demo team',\n  } } });\n}\nreturn items;\n"
+      }
+    },
+    {
+      "id": "Needs Reminder?",
+      "name": "Needs Reminder?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Needs Reminder?-check",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "One Lead at a Time",
+      "name": "One Lead at a Time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "Send Reminder",
+      "name": "Send Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/mail/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.mail) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Validate Reminder Receipt",
+      "name": "Validate Reminder Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validate Reminder Receipt: one outcome per lead (sent / failed / unknown), same rules as the first email.\nconst RECEIPT_KEYS = ['schema_version', 'status', 'message_id', 'idempotency_key', 'lead_id', 'to', 'accepted_at'];\nreturn $input.all().map((item, index) => {\n  const planned = $('Plan Reminders').itemMatching(index).json;\n  const { lead, mail } = planned;\n  const res = item.json;\n  let outcome;\n  let detail;\n  let messageId = null;\n  if (res.error) {\n    const status = res.error.status;\n    if (status === 503 || status === 429) { outcome = 'failed'; detail = 'http_' + status + '_not_accepted'; }\n    else if (status === 409) { outcome = 'unknown'; detail = 'http_409_key_already_used'; }\n    else if (typeof status === 'number' && status >= 400 && status < 500) { outcome = 'failed'; detail = 'http_' + status + '_refused'; }\n    else if (typeof status === 'number') { outcome = 'unknown'; detail = 'http_' + status; }\n    else { outcome = 'unknown'; detail = ['ECONNABORTED', 'ETIMEDOUT'].includes(res.error.code) || /timeout/i.test(res.error.message || '') ? 'timeout_no_receipt' : 'no_receipt'; }\n  } else if (res.statusCode !== 200) {\n    outcome = 'unknown'; detail = 'unexpected_http_' + res.statusCode;\n  } else {\n    const r = res.body;\n    const problems = [];\n    if (!r || typeof r !== 'object' || Array.isArray(r)) problems.push('receipt_not_an_object');\n    else {\n      if (Object.keys(r).length !== RECEIPT_KEYS.length || !RECEIPT_KEYS.every(k => Object.hasOwn(r, k))) problems.push('receipt_fields');\n      if (r.status !== 'accepted') problems.push('receipt_status');\n      if (r.idempotency_key !== mail.idempotency_key) problems.push('receipt_idempotency_key');\n      if (r.lead_id !== lead.lead_id) problems.push('receipt_lead_id');\n      if (r.to !== mail.to) problems.push('receipt_recipient');\n      if (typeof r.message_id !== 'string' || !/^msg-[0-9a-f]{16}$/.test(r.message_id)) problems.push('receipt_message_id');\n    }\n    if (problems.length) { outcome = 'unknown'; detail = 'receipt_mismatch:' + problems.join(','); }\n    else { outcome = 'sent'; detail = 'receipt_ok'; messageId = r.message_id; }\n  }\n  const log = {\n    event_id: lead.lead_id + '-reminder-1-' + outcome,\n    lead_id: lead.lead_id,\n    event: 'reminder_' + outcome,\n    state: outcome,\n    message_id: messageId,\n    follow_up_due_at: null,\n    needs_manual_follow_up: outcome !== 'sent',\n    detail,\n  };\n  return { json: { lead, outcome, detail, message_id: messageId, log }, pairedItem: { item: index } };\n});\n"
+      }
+    },
+    {
+      "id": "CRM Log Reminder",
+      "name": "CRM Log Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/crm/log",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.log) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Finish Reminder",
+      "name": "Finish Reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Finish Reminder: one exact result per lead, combining the reminder outcome and the CRM log answer.\nconst STATE = { sent: 'sent', failed: 'not_sent', unknown: 'unknown' };\nreturn $input.all().map((item, index) => {\n  const m = $('Validate Reminder Receipt').itemMatching(index).json;\n  const res = item.json;\n  const record = !res.error && res.statusCode === 200 && res.body && typeof res.body === 'object' ? res.body.lead : null;\n  const logged = !!record && record.lead_id === m.lead.lead_id && record.reminder_state === m.outcome;\n  const base = { schema_version: 1, lead_id: m.lead.lead_id };\n  let result;\n  if (!logged) {\n    const detail = res.error ? (typeof res.error.status === 'number' ? 'http_' + res.error.status : 'no_response') : (record ? 'crm_state_mismatch' : 'http_' + res.statusCode);\n    result = { ...base, status: 'failed_crm', stage: 'log', detail, email_state: STATE[m.outcome], message_id: m.message_id, needs_manual_follow_up: true };\n  } else if (m.outcome === 'sent') result = { ...base, status: 'reminded', message_id: m.message_id, email_state: 'sent' };\n  else if (m.outcome === 'failed') result = { ...base, status: 'failed_to_send', stage: 'send', detail: m.detail, email_state: 'not_sent', needs_manual_follow_up: true };\n  else result = { ...base, status: 'indeterminate', stage: 'send', detail: m.detail, email_state: 'unknown', needs_manual_follow_up: true };\n  return { json: { result }, pairedItem: { item: index } };\n});\n"
+      }
+    },
+    {
+      "id": "Result",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map(item => ({ json: item.json.result }));"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Synthetic Clock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic Clock": {
+      "main": [
+        [
+          {
+            "node": "CRM Due Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Due Leads": {
+      "main": [
+        [
+          {
+            "node": "Plan Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Reminders": {
+      "main": [
+        [
+          {
+            "node": "Needs Reminder?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Reminder?": {
+      "main": [
+        [
+          {
+            "node": "One Lead at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Lead at a Time": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reminder": {
+      "main": [
+        [
+          {
+            "node": "Validate Reminder Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Reminder Receipt": {
+      "main": [
+        [
+          {
+            "node": "CRM Log Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Log Reminder": {
+      "main": [
+        [
+          {
+            "node": "Finish Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish Reminder": {
+      "main": [
+        [
+          {
+            "node": "One Lead at a Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "meta": {
+    "demo": "synthetic-local-only",
+    "input_node": "Synthetic Clock"
+  }
+}

@@ -1,0 +1,12 @@
+# local runtime (install with the steps in README)
+runtime/node
+runtime/node_modules
+runtime/npm-cache/
+runtime/node-v*/
+# test output and n8n engine state
+runs/
+**/engine-state/
+.n8n/
+__pycache__/
+*.pyc
+.DS_Store

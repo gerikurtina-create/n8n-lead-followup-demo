@@ -1,0 +1,1328 @@
+{
+  "suite": "lead-follow-up-demo",
+  "label": "v1-first-run",
+  "data": "synthetic only",
+  "engine": {
+    "n8n": "2.42.6",
+    "node": "v24.21.0",
+    "mode": "n8n CLI import:workflow + execute --rawOutput"
+  },
+  "started_at": "2026-11-28T12:16:47+00:00",
+  "finished_at": "2026-11-28T12:22:02+00:00",
+  "workflows": {
+    "new-lead.json": "a65a4e136bec1f0195b6603b6db4d3c227dbc9709156800bfcd29f6e17f48aec",
+    "follow-up-sweep.json": "5af746517dd8da3f96c1f70d53e45295052bc9498690d6b2b86f4a929a3a19b2"
+  },
+  "executions": 58,
+  "total": 42,
+  "passed": 40,
+  "failed": 2,
+  "checks_total": 247,
+  "checks_passed": 243,
+  "cases": [
+    {
+      "name": "normal_lead",
+      "group": "1",
+      "summary": "Normal lead gets one first email and a follow-up date",
+      "checks": {
+        "status_replied_sent": true,
+        "exact_result_fields": true,
+        "follow_up_due_is_received_plus_2_days": true,
+        "exactly_one_email_sent": true,
+        "email_is_first_reply_to_lead": true,
+        "one_mail_attempt": true,
+        "result_message_id_matches_outbox": true,
+        "crm_reply_state_sent": true,
+        "crm_has_follow_up_due_at": true,
+        "crm_no_manual_flag": true,
+        "crm_logged_first_reply_sent": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-normal",
+          "status": "replied_sent",
+          "message_id": "msg-8ef8969a9a1ecc69",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 6.4
+    },
+    {
+      "name": "reject_email_double_at",
+      "group": "2",
+      "summary": "Rejected: invalid_email",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-bad-email-1",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "invalid_email"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "reject_email_no_tld",
+      "group": "2",
+      "summary": "Rejected: invalid_email",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-bad-email-2",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "invalid_email"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_email_with_space",
+      "group": "2",
+      "summary": "Rejected: invalid_email",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-bad-email-3",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "invalid_email"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_email_double_dot",
+      "group": "2",
+      "summary": "Rejected: invalid_email",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-bad-email-4",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "invalid_email"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_missing_name",
+      "group": "2",
+      "summary": "Rejected: missing_name",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-no-name",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "missing_name"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_blank_name",
+      "group": "2",
+      "summary": "Rejected: missing_name",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-blank-name",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "missing_name"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_null_input",
+      "group": "2",
+      "summary": "Rejected: lead_must_be_an_object",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": null,
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "lead_must_be_an_object"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "reject_empty_object",
+      "group": "2",
+      "summary": "Rejected: missing_lead_id",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": null,
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "missing_lead_id",
+            "missing_name",
+            "missing_email",
+            "missing_company",
+            "missing_message",
+            "missing_received_at"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_array_input",
+      "group": "2",
+      "summary": "Rejected: lead_must_be_an_object",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": null,
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "lead_must_be_an_object"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "reject_message_too_long",
+      "group": "2",
+      "summary": "Rejected: message_too_long",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-long-message",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "message_too_long"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "reject_spam_three_links",
+      "group": "2",
+      "summary": "Rejected: spam_links",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-spam",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "spam_links"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_link_in_name",
+      "group": "2",
+      "summary": "Rejected: link_in_name",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-name-link",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "link_in_name"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "reject_impossible_date",
+      "group": "2",
+      "summary": "Rejected: invalid_received_at",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-bad-date",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "invalid_received_at"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "reject_unexpected_field",
+      "group": "2",
+      "summary": "Rejected: unexpected_fields",
+      "checks": {
+        "status_rejected": true,
+        "expected_violation": true,
+        "lead_id_reported": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored_in_crm": true,
+        "zero_crm_calls": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-extra-field",
+          "status": "rejected",
+          "stage": "validate",
+          "violations": [
+            "unexpected_fields"
+          ]
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.2
+    },
+    {
+      "name": "accept_message_exactly_5000",
+      "group": "2",
+      "summary": "Boundary that must NOT be rejected",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "recipient_normalized": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-msg-5000",
+          "status": "replied_sent",
+          "message_id": "msg-59e3c463b16cc770",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "accept_two_links",
+      "group": "2",
+      "summary": "Boundary that must NOT be rejected",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "recipient_normalized": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-two-links",
+          "status": "replied_sent",
+          "message_id": "msg-e3c9974bab1faab1",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "accept_mixed_case_email",
+      "group": "2",
+      "summary": "Boundary that must NOT be rejected",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "recipient_normalized": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-mixed-case",
+          "status": "replied_sent",
+          "message_id": "msg-8c2b8f39e7e25300",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "accept_accented_name",
+      "group": "2",
+      "summary": "Boundary that must NOT be rejected",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "recipient_normalized": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-accented",
+          "status": "replied_sent",
+          "message_id": "msg-a253eff1aa1677ae",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "duplicate_open_lead_same_email",
+      "group": "3",
+      "summary": "Same email as an open lead from 5 days earlier: duplicate, no new email",
+      "checks": {
+        "first_replied_sent": true,
+        "second_status_duplicate": true,
+        "second_points_to_existing_lead": true,
+        "only_one_email_total": true,
+        "no_mail_call_for_duplicate": true,
+        "duplicate_not_stored": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-dup-first",
+            "status": "replied_sent",
+            "message_id": "msg-3a9edec9c017d67e",
+            "follow_up_due_at": "2026-11-04T09:15:00Z",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-dup-second",
+            "status": "duplicate",
+            "stage": "decide",
+            "existing_lead_id": "lead-dup-first",
+            "email_state": "not_sent"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 10.2
+    },
+    {
+      "name": "duplicate_boundary_30_days",
+      "group": "3",
+      "summary": "Open lead with the same email exactly 30 days earlier still counts as duplicate",
+      "checks": {
+        "status_duplicate": true,
+        "zero_emails_sent": true,
+        "not_stored": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-new-30",
+          "status": "duplicate",
+          "stage": "decide",
+          "existing_lead_id": "lead-old-30",
+          "email_state": "not_sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.0
+    },
+    {
+      "name": "not_duplicate_after_31_days",
+      "group": "3",
+      "summary": "Open lead with the same email 31 days earlier: treated as a new lead",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-new-31",
+          "status": "replied_sent",
+          "message_id": "msg-8dabe082f5820486",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.1
+    },
+    {
+      "name": "not_duplicate_closed_lead",
+      "group": "3",
+      "summary": "Closed lead with the same email: treated as a new lead",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-after-closed",
+          "status": "replied_sent",
+          "message_id": "msg-83c39cd828fcf5f6",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.2
+    },
+    {
+      "name": "same_lead_id_twice",
+      "group": "4",
+      "summary": "Same lead submitted twice: the second run sends nothing",
+      "checks": {
+        "first_replied_sent": true,
+        "second_already_handled": true,
+        "mail_ledger_shows_one_email": true,
+        "second_run_made_no_mail_call": true,
+        "one_crm_record": true,
+        "one_crm_create_call": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-twice",
+            "status": "replied_sent",
+            "message_id": "msg-c9b06c9e09e749aa",
+            "follow_up_due_at": "2026-11-04T09:15:00Z",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-twice",
+            "status": "already_handled",
+            "stage": "decide",
+            "existing_lead_id": "lead-twice",
+            "email_state": "sent_earlier"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 10.3
+    },
+    {
+      "name": "same_lead_id_changed_payload",
+      "group": "4",
+      "summary": "Same lead_id reused with a different email: CRM refuses (409), no email",
+      "checks": {
+        "first_replied_sent": true,
+        "second_failed_crm_at_create": true,
+        "still_one_email": true,
+        "crm_record_unchanged": true,
+        "create_409_tried_3_times": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-reused",
+            "status": "replied_sent",
+            "message_id": "msg-6129a08b74aa0018",
+            "follow_up_due_at": "2026-11-04T09:15:00Z",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-reused",
+            "status": "failed_crm",
+            "stage": "create",
+            "detail": "http_409",
+            "email_state": "not_sent"
+          }
+        ],
+        "crm_create_calls": 4
+      },
+      "outcome": "PASS",
+      "seconds": 10.9
+    },
+    {
+      "name": "mail_flaky_once",
+      "group": "5",
+      "summary": "Mail answers 503 once, then OK: one email",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "two_mail_attempts": true,
+        "crm_reply_state_sent": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-flaky",
+          "status": "replied_sent",
+          "message_id": "msg-5bd4d32df17a7b65",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.4
+    },
+    {
+      "name": "mail_lost_ack_once",
+      "group": "5",
+      "summary": "Mail sends but the first receipt is lost: retry gets the original receipt, one email",
+      "checks": {
+        "status_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "two_mail_attempts": true,
+        "retry_was_a_replay": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-lost-once",
+          "status": "replied_sent",
+          "message_id": "msg-0131d28b3dc8d084",
+          "follow_up_due_at": "2026-11-04T09:15:00Z",
+          "email_state": "sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 7.3
+    },
+    {
+      "name": "mail_down",
+      "group": "6",
+      "summary": "Mail returns 503 every time: failed_to_send, CRM flags manual follow-up, 3 tries",
+      "checks": {
+        "status_failed_to_send": true,
+        "zero_emails_sent": true,
+        "retries_capped_at_3": true,
+        "crm_reply_state_failed": true,
+        "crm_manual_follow_up_flag": true,
+        "no_follow_up_date": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-mail-down",
+          "status": "failed_to_send",
+          "stage": "send",
+          "detail": "http_503_not_accepted",
+          "email_state": "not_sent",
+          "needs_manual_follow_up": true
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.6
+    },
+    {
+      "name": "mail_down_then_rerun",
+      "group": "6",
+      "summary": "After a mail outage, re-running the same lead sends it once",
+      "checks": {
+        "first_failed_to_send": true,
+        "rerun_replied_sent": true,
+        "exactly_one_email_sent": true,
+        "crm_now_sent_with_follow_up": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-back",
+            "status": "failed_to_send",
+            "stage": "send",
+            "detail": "http_503_not_accepted",
+            "email_state": "not_sent",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-back",
+            "status": "replied_sent",
+            "message_id": "msg-495f53f97e785829",
+            "follow_up_due_at": "2026-11-04T09:15:00Z",
+            "email_state": "sent"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 10.7
+    },
+    {
+      "name": "mail_timeout",
+      "group": "7",
+      "summary": "Mail never answers (it did not send): indeterminate, re-run sends nothing",
+      "checks": {
+        "status_indeterminate": true,
+        "email_state_unknown": true,
+        "audit_shows_0_email_sent": true,
+        "mail_attempts_3": true,
+        "crm_reply_state_unknown": true,
+        "crm_manual_follow_up_flag": true,
+        "rerun_still_indeterminate": true,
+        "rerun_made_no_mail_call": true,
+        "rerun_no_second_email": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-timeout",
+            "status": "indeterminate",
+            "stage": "send",
+            "detail": "timeout_no_receipt",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-timeout",
+            "status": "indeterminate",
+            "stage": "decide",
+            "detail": "previous_email_outcome_unknown",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          }
+        ],
+        "emails_actually_sent": 0
+      },
+      "outcome": "PASS",
+      "seconds": 14.9
+    },
+    {
+      "name": "mail_lost_ack",
+      "group": "7",
+      "summary": "Mail sends but every receipt is lost: indeterminate, re-run sends nothing",
+      "checks": {
+        "status_indeterminate": true,
+        "email_state_unknown": true,
+        "audit_shows_1_email_sent": true,
+        "mail_attempts_3": true,
+        "crm_reply_state_unknown": true,
+        "crm_manual_follow_up_flag": true,
+        "rerun_still_indeterminate": true,
+        "rerun_made_no_mail_call": true,
+        "rerun_no_second_email": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-lost-ack",
+            "status": "indeterminate",
+            "stage": "send",
+            "detail": "timeout_no_receipt",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-lost-ack",
+            "status": "indeterminate",
+            "stage": "decide",
+            "detail": "previous_email_outcome_unknown",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          }
+        ],
+        "emails_actually_sent": 1
+      },
+      "outcome": "PASS",
+      "seconds": 14.4
+    },
+    {
+      "name": "mail_wrong_receipt",
+      "group": "7",
+      "summary": "Mail sends but returns a receipt for someone else: indeterminate, re-run sends nothing",
+      "checks": {
+        "status_indeterminate": true,
+        "email_state_unknown": true,
+        "audit_shows_1_email_sent": true,
+        "mail_attempts_1": true,
+        "crm_reply_state_unknown": true,
+        "crm_manual_follow_up_flag": true,
+        "rerun_still_indeterminate": true,
+        "rerun_made_no_mail_call": true,
+        "rerun_no_second_email": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-wrong-receipt",
+            "status": "indeterminate",
+            "stage": "send",
+            "detail": "receipt_mismatch:receipt_idempotency_key,receipt_lead_id",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-mail-wrong-receipt",
+            "status": "indeterminate",
+            "stage": "decide",
+            "detail": "previous_email_outcome_unknown",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          }
+        ],
+        "emails_actually_sent": 1
+      },
+      "outcome": "PASS",
+      "seconds": 12.7
+    },
+    {
+      "name": "crm_down",
+      "group": "8",
+      "summary": "CRM returns 503: failed_crm, no email",
+      "checks": {
+        "status_failed_crm": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored": true,
+        "lookup_tried_3_times": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-crm-down",
+          "status": "failed_crm",
+          "stage": "lookup",
+          "detail": "http_503",
+          "email_state": "not_sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 5.3
+    },
+    {
+      "name": "crm_timeout",
+      "group": "8",
+      "summary": "CRM never answers: failed_crm, no email",
+      "checks": {
+        "status_failed_crm": true,
+        "zero_emails_sent": true,
+        "zero_mail_calls": true,
+        "nothing_stored": true,
+        "lookup_tried_3_times": true
+      },
+      "details": {
+        "result": {
+          "schema_version": 1,
+          "lead_id": "lead-crm-slow",
+          "status": "failed_crm",
+          "stage": "lookup",
+          "detail": "timeout",
+          "email_state": "not_sent"
+        }
+      },
+      "outcome": "PASS",
+      "seconds": 8.0
+    },
+    {
+      "name": "crm_log_fails_after_send",
+      "group": "8",
+      "summary": "Email sent but the CRM log call fails: failed_crm with email_state sent; re-run sends nothing",
+      "checks": {
+        "status_failed_crm_at_log": true,
+        "result_says_email_was_sent": true,
+        "log_tried_3_times": true,
+        "rerun_held_as_indeterminate": true,
+        "exactly_one_email_sent": true,
+        "rerun_made_no_mail_call": true,
+        "crm_still_pending": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-log-fails",
+            "status": "failed_crm",
+            "stage": "log",
+            "detail": "http_503",
+            "email_state": "sent",
+            "message_id": "msg-3c257d1e6e735f89",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-log-fails",
+            "status": "indeterminate",
+            "stage": "decide",
+            "detail": "previous_email_outcome_not_recorded",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 10.1
+    },
+    {
+      "name": "sweep_main",
+      "group": "9",
+      "summary": "Due lead reminded once; replied and meeting leads skipped; not-due lead untouched; second sweep sends nothing",
+      "checks": {
+        "setup_all_replied_sent": true,
+        "sweep1_due_lead_reminded": true,
+        "sweep1_replied_lead_skipped": true,
+        "sweep1_meeting_lead_skipped": true,
+        "sweep1_not_due_lead_untouched": true,
+        "sweep1_exactly_3_result_items": true,
+        "sweep1_one_reminder_for_due_lead": true,
+        "sweep1_zero_reminders_for_others": true,
+        "sweep1_crm_reminder_state_sent": true,
+        "sweep2_does_not_list_reminded_lead": true,
+        "sweep2_still_one_reminder": true,
+        "sweep2_no_new_reminder_call": true,
+        "sweep3_later_lead_now_reminded": true,
+        "sweep3_one_reminder_per_lead": true
+      },
+      "details": {
+        "setup": [
+          "replied_sent",
+          "replied_sent",
+          "replied_sent",
+          "replied_sent"
+        ],
+        "sweep_1": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-due",
+            "status": "reminded",
+            "message_id": "msg-eb01503dfec3a3b9",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-replied",
+            "status": "skipped_replied",
+            "stage": "plan"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-meeting",
+            "status": "skipped_meeting",
+            "stage": "plan"
+          }
+        ],
+        "sweep_2": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-replied",
+            "status": "skipped_replied",
+            "stage": "plan"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-meeting",
+            "status": "skipped_meeting",
+            "stage": "plan"
+          }
+        ],
+        "sweep_3": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-later",
+            "status": "reminded",
+            "message_id": "msg-7e88fee7cb8e7d52",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-replied",
+            "status": "skipped_replied",
+            "stage": "plan"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-meeting",
+            "status": "skipped_meeting",
+            "stage": "plan"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 33.8
+    },
+    {
+      "name": "sweep_second_lead_mail_fails_once",
+      "group": "9",
+      "summary": "Two leads due, the mail fails once for the SECOND: both reminded once",
+      "checks": {
+        "lead_a_reminded": true,
+        "lead_b_reminded": false,
+        "one_reminder_each": false,
+        "lead_b_retried": false
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-a",
+            "status": "reminded",
+            "message_id": "msg-6f0e396d9c793275",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-b",
+            "status": "failed_to_send",
+            "stage": "send",
+            "detail": "http_503_not_accepted",
+            "email_state": "not_sent",
+            "needs_manual_follow_up": true
+          }
+        ],
+        "nodes_run": {
+          "Manual Start": 1,
+          "Synthetic Clock": 1,
+          "CRM Due Leads": 1,
+          "Plan Reminders": 1,
+          "Needs Reminder?": 1,
+          "Send Reminder": 1,
+          "Validate Reminder Receipt": 1,
+          "CRM Log Reminder": 1,
+          "Finish Reminder": 1,
+          "Result": 1
+        },
+        "mail_attempts": {
+          "lead-sweep-a-reminder-1": 1,
+          "lead-sweep-b-reminder-1": 1
+        }
+      },
+      "outcome": "FAIL",
+      "failed_checks": [
+        "lead_b_reminded",
+        "one_reminder_each",
+        "lead_b_retried"
+      ],
+      "seconds": 4.8
+    },
+    {
+      "name": "sweep_first_lead_mail_fails_once",
+      "group": "9",
+      "summary": "Two leads due, the mail fails once for the FIRST: both reminded once",
+      "checks": {
+        "lead_c_reminded": true,
+        "lead_d_reminded": true,
+        "one_reminder_each": true,
+        "lead_d_not_resent_needlessly": false
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-c",
+            "status": "reminded",
+            "message_id": "msg-1f4c19650fed0815",
+            "email_state": "sent"
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-d",
+            "status": "reminded",
+            "message_id": "msg-461409fc0f916a04",
+            "email_state": "sent"
+          }
+        ],
+        "nodes_run": {
+          "Manual Start": 1,
+          "Synthetic Clock": 1,
+          "CRM Due Leads": 1,
+          "Plan Reminders": 1,
+          "Needs Reminder?": 1,
+          "Send Reminder": 1,
+          "Validate Reminder Receipt": 1,
+          "CRM Log Reminder": 1,
+          "Finish Reminder": 1,
+          "Result": 1
+        },
+        "mail_attempts": {
+          "lead-sweep-c-reminder-1": 2,
+          "lead-sweep-d-reminder-1": 2
+        }
+      },
+      "outcome": "FAIL",
+      "failed_checks": [
+        "lead_d_not_resent_needlessly"
+      ],
+      "seconds": 5.1
+    },
+    {
+      "name": "sweep_mail_down_for_one_lead",
+      "group": "9",
+      "summary": "Mail down for one lead: failed_to_send and flagged; next sweep reminds it once",
+      "checks": {
+        "sweep1_lead_e_failed_to_send": true,
+        "sweep1_lead_f_reminded": true,
+        "sweep1_lead_e_flagged_in_crm": true,
+        "sweep1_lead_e_tried_3_times": true,
+        "sweep2_lead_e_reminded": true,
+        "sweep2_lead_f_not_listed": true,
+        "one_reminder_each_in_the_end": true
+      },
+      "details": {
+        "sweep_1": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-e",
+            "status": "failed_to_send",
+            "stage": "send",
+            "detail": "http_503_not_accepted",
+            "email_state": "not_sent",
+            "needs_manual_follow_up": true
+          },
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-f",
+            "status": "reminded",
+            "message_id": "msg-18b0e638bf219d79",
+            "email_state": "sent"
+          }
+        ],
+        "sweep_2": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-e",
+            "status": "reminded",
+            "message_id": "msg-e57d88f9b02e5281",
+            "email_state": "sent"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 10.2
+    },
+    {
+      "name": "sweep_reminder_receipt_lost",
+      "group": "9",
+      "summary": "Reminder sent but receipts lost: indeterminate, next sweep does not resend",
+      "checks": {
+        "sweep1_indeterminate": true,
+        "crm_reminder_state_unknown": true,
+        "sweep2_does_not_list_it": true,
+        "exactly_one_reminder_sent": true,
+        "no_new_mail_call_in_sweep2": true
+      },
+      "details": {
+        "sweep_1": [
+          {
+            "schema_version": 1,
+            "lead_id": "lead-sweep-g",
+            "status": "indeterminate",
+            "stage": "send",
+            "detail": "timeout_no_receipt",
+            "email_state": "unknown",
+            "needs_manual_follow_up": true
+          }
+        ],
+        "sweep_2": [
+          {
+            "schema_version": 1,
+            "lead_id": null,
+            "status": "nothing_due",
+            "stage": "plan",
+            "now": "2026-11-05T12:00:00Z"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 12.8
+    },
+    {
+      "name": "sweep_crm_down",
+      "group": "9",
+      "summary": "CRM down during the sweep: one failed_crm item, no reminders",
+      "checks": {
+        "one_failed_crm_item": true,
+        "zero_reminders_sent": true,
+        "due_list_tried_3_times": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": null,
+            "status": "failed_crm",
+            "stage": "due_list",
+            "detail": "http_503"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 5.2
+    },
+    {
+      "name": "sweep_nothing_due",
+      "group": "9",
+      "summary": "Nothing due: one nothing_due item, no reminders",
+      "checks": {
+        "one_nothing_due_item": true,
+        "zero_reminders_sent": true,
+        "lead_untouched": true
+      },
+      "details": {
+        "results": [
+          {
+            "schema_version": 1,
+            "lead_id": null,
+            "status": "nothing_due",
+            "stage": "plan",
+            "now": "2026-11-05T12:00:00Z"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "seconds": 4.8
+    }
+  ]
+}

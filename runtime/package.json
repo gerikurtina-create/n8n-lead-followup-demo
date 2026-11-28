@@ -1,0 +1,8 @@
+{
+  "name": "isolated-n8n-lead-followup-lab",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "n8n": "2.42.6"
+  }
+}

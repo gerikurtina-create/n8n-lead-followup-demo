@@ -1,0 +1,523 @@
+{
+  "name": "Lead Follow-up: New Lead (synthetic demo)",
+  "nodes": [
+    {
+      "id": "Manual Start",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "Synthetic Lead",
+      "name": "Synthetic Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: {\"lead\":{\"lead_id\":\"lead-sample-001\",\"name\":\"Ada Example\",\"email\":\"ada@example.test\",\"company\":\"Example Plumbing Ltd\",\"message\":\"Hello, we would like a quote for monthly maintenance at 12 sites. Can we talk next week?\",\"received_at\":\"2026-11-02T09:15:00Z\"}} }];"
+      }
+    },
+    {
+      "id": "Validate Lead",
+      "name": "Validate Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validate Lead: checks the incoming lead before anything is looked up, stored or sent.\nconst raw = $input.first().json.lead;\nconst FIELDS = ['lead_id', 'name', 'email', 'company', 'message', 'received_at'];\nconst LIMITS = { name: 100, company: 120, message: 5000 };\nconst LINK = /\\bhttps?:\\/\\/|\\bwww\\./gi;\nconst violations = [];\nconst isObject = raw !== null && typeof raw === 'object' && !Array.isArray(raw);\nconst lead = isObject ? raw : {};\nif (!isObject) violations.push('lead_must_be_an_object');\n\nconst present = key => Object.hasOwn(lead, key) && lead[key] !== null && !(typeof lead[key] === 'string' && lead[key].trim() === '');\nfor (const key of FIELDS) if (isObject && !present(key)) violations.push('missing_' + key);\nconst extra = Object.keys(lead).filter(key => !FIELDS.includes(key));\nif (extra.length) violations.push('unexpected_fields');\n\nconst leadIdOk = typeof lead.lead_id === 'string' && /^lead-[a-z0-9-]{1,60}$/.test(lead.lead_id);\nif (present('lead_id') && !leadIdOk) violations.push('invalid_lead_id');\n\nfor (const key of ['name', 'company', 'message']) {\n  if (!present(key)) continue;\n  const value = lead[key];\n  if (typeof value !== 'string') { violations.push('invalid_' + key); continue; }\n  if (value.trim().length > LIMITS[key]) violations.push(key + '_too_long');\n  if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/.test(value)) violations.push('invalid_' + key);\n}\nif (typeof lead.name === 'string' && (lead.name.match(LINK) || []).length > 0) violations.push('link_in_name');\nif (typeof lead.message === 'string' && (lead.message.match(LINK) || []).length >= 3) violations.push('spam_links');\n\n// Strict email: one @, no spaces, no leading/trailing/double dots, real-looking domain labels and a 2-24 letter TLD.\nlet email = null;\nif (present('email')) {\n  const candidate = typeof lead.email === 'string' ? lead.email.trim() : null;\n  const local = '[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?';\n  const label = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';\n  const strict = new RegExp('^' + local + '@(?:' + label + '\\\\.)+[A-Za-z]{2,24}$');\n  if (candidate === null || candidate.length > 254 || candidate.includes('..') || candidate.split('@')[0].length > 64 || !strict.test(candidate)) violations.push('invalid_email');\n  else email = candidate.toLowerCase();\n}\n\n// received_at must be a real UTC timestamp like 2026-11-02T09:15:00Z (no 30 February).\nif (present('received_at')) {\n  const value = lead.received_at;\n  const ok = typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/.test(value) && !Number.isNaN(Date.parse(value))\n    && new Date(value).toISOString().replace(/\\.\\d{3}Z$/, 'Z') === value;\n  if (!ok) violations.push('invalid_received_at');\n}\n\nif (violations.length) {\n  return [{ json: { ok: false, result: { schema_version: 1, lead_id: leadIdOk ? lead.lead_id : null, status: 'rejected', stage: 'validate', violations } } }];\n}\nreturn [{ json: { ok: true, lead: { lead_id: lead.lead_id, name: lead.name.trim(), email, company: lead.company.trim(), message: lead.message.trim(), received_at: lead.received_at } } }];\n"
+      }
+    },
+    {
+      "id": "Lead Accepted?",
+      "name": "Lead Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Lead Accepted?-check",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "CRM Lookup",
+      "name": "CRM Lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/crm/lookup",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.lead.email }) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Decide",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Decide: reads the CRM lookup answer and decides whether this lead gets a first email.\nconst lead = $('Validate Lead').first().json.lead;\nconst res = $input.first().json;\nconst DAY = 24 * 60 * 60 * 1000;\nconst httpDetail = r => {\n  if (!r.error) return 'http_' + r.statusCode;\n  if (typeof r.error.status === 'number') return 'http_' + r.error.status;\n  return ['ECONNABORTED', 'ETIMEDOUT'].includes(r.error.code) || /timeout/i.test(r.error.message || '') ? 'timeout' : (r.error.code || 'no_response');\n};\nconst stop = result => [{ json: { ok: false, result: { schema_version: 1, lead_id: lead.lead_id, ...result } } }];\n\nif (res.error || res.statusCode !== 200) return stop({ status: 'failed_crm', stage: 'lookup', detail: httpDetail(res), email_state: 'not_sent' });\nconst body = res.body;\nconst records = body && typeof body === 'object' && Array.isArray(body.leads) ? body.leads : null;\nif (!records || records.some(r => !r || typeof r !== 'object' || typeof r.lead_id !== 'string')) return stop({ status: 'failed_crm', stage: 'lookup', detail: 'invalid_crm_response', email_state: 'not_sent' });\n// The CRM must only return leads for the address we asked about.\nif (records.some(r => r.email !== lead.email)) return stop({ status: 'failed_crm', stage: 'lookup', detail: 'crm_returned_other_email', email_state: 'not_sent' });\n\nconst same = records.find(r => r.lead_id === lead.lead_id);\nif (same) {\n  // The same lead was submitted before. Only a confirmed \"failed\" first email may be tried again.\n  if (same.reply_state === 'sent') return stop({ status: 'already_handled', stage: 'decide', existing_lead_id: same.lead_id, email_state: 'sent_earlier' });\n  if (same.reply_state !== 'failed') {\n    return stop({ status: 'indeterminate', stage: 'decide', detail: same.reply_state === 'unknown' ? 'previous_email_outcome_unknown' : 'previous_email_outcome_not_recorded', email_state: 'unknown', needs_manual_follow_up: true });\n  }\n} else {\n  const received = Date.parse(lead.received_at);\n  const duplicate = records.find(r => r.stage === 'open' && Math.abs(received - Date.parse(r.received_at)) <= 30 * DAY);\n  if (duplicate) return stop({ status: 'duplicate', stage: 'decide', existing_lead_id: duplicate.lead_id, email_state: 'not_sent' });\n}\n\nconst reply = {\n  idempotency_key: lead.lead_id + '-reply-1',\n  lead_id: lead.lead_id,\n  kind: 'first_reply',\n  to: lead.email,\n  subject: 'We received your message',\n  text: 'Hi ' + lead.name + ',\\n\\nThank you for contacting us about ' + lead.company + '. We have your message and will answer in detail within one business day.\\n\\nBest regards,\\nThe demo team',\n};\nreturn [{ json: { ok: true, lead, reply } }];\n"
+      }
+    },
+    {
+      "id": "Send First Email?",
+      "name": "Send First Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Send First Email?-check",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "CRM Create",
+      "name": "CRM Create",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/crm/leads",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.lead) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Check CRM Record",
+      "name": "Check CRM Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Check CRM Record: the lead must be stored before anyone is emailed.\nconst { lead, reply } = $('Decide').first().json;\nconst res = $input.first().json;\nconst httpDetail = r => {\n  if (!r.error) return 'http_' + r.statusCode;\n  if (typeof r.error.status === 'number') return 'http_' + r.error.status;\n  return ['ECONNABORTED', 'ETIMEDOUT'].includes(r.error.code) || /timeout/i.test(r.error.message || '') ? 'timeout' : (r.error.code || 'no_response');\n};\nconst fail = detail => [{ json: { ok: false, result: { schema_version: 1, lead_id: lead.lead_id, status: 'failed_crm', stage: 'create', detail, email_state: 'not_sent' } } }];\n\nif (res.error || ![200, 201].includes(res.statusCode)) return fail(httpDetail(res));\nconst record = res.body && typeof res.body === 'object' ? res.body.lead : null;\nif (!record || record.lead_id !== lead.lead_id || record.email !== lead.email) return fail('crm_record_mismatch');\nreturn [{ json: { ok: true, lead, reply } }];\n"
+      }
+    },
+    {
+      "id": "Lead Stored?",
+      "name": "Lead Stored?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Lead Stored?-check",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "Send First Reply",
+      "name": "Send First Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/mail/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.reply) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Validate Mail Receipt",
+      "name": "Validate Mail Receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validate Mail Receipt: turns the mail service answer into exactly one of sent / failed / unknown.\n// \"failed\" is only used when the service clearly said it did not accept the message.\n// Anything that might have been sent (timeout, lost or wrong receipt, key conflict) is \"unknown\".\nconst { lead, reply } = $('Check CRM Record').first().json;\nconst res = $input.first().json;\nconst DAY = 24 * 60 * 60 * 1000;\nconst RECEIPT_KEYS = ['schema_version', 'status', 'message_id', 'idempotency_key', 'lead_id', 'to', 'accepted_at'];\n\nlet outcome;\nlet detail;\nlet messageId = null;\nif (res.error) {\n  const status = res.error.status;\n  if (status === 503 || status === 429) { outcome = 'failed'; detail = 'http_' + status + '_not_accepted'; }\n  else if (status === 409) { outcome = 'unknown'; detail = 'http_409_key_already_used'; }\n  else if (typeof status === 'number' && status >= 400 && status < 500) { outcome = 'failed'; detail = 'http_' + status + '_refused'; }\n  else if (typeof status === 'number') { outcome = 'unknown'; detail = 'http_' + status; }\n  else { outcome = 'unknown'; detail = ['ECONNABORTED', 'ETIMEDOUT'].includes(res.error.code) || /timeout/i.test(res.error.message || '') ? 'timeout_no_receipt' : 'no_receipt'; }\n} else if (res.statusCode !== 200) {\n  outcome = 'unknown'; detail = 'unexpected_http_' + res.statusCode;\n} else {\n  const r = res.body;\n  const problems = [];\n  if (!r || typeof r !== 'object' || Array.isArray(r)) problems.push('receipt_not_an_object');\n  else {\n    if (Object.keys(r).length !== RECEIPT_KEYS.length || !RECEIPT_KEYS.every(k => Object.hasOwn(r, k))) problems.push('receipt_fields');\n    if (r.status !== 'accepted') problems.push('receipt_status');\n    if (r.idempotency_key !== reply.idempotency_key) problems.push('receipt_idempotency_key');\n    if (r.lead_id !== lead.lead_id) problems.push('receipt_lead_id');\n    if (r.to !== reply.to) problems.push('receipt_recipient');\n    if (typeof r.message_id !== 'string' || !/^msg-[0-9a-f]{16}$/.test(r.message_id)) problems.push('receipt_message_id');\n  }\n  if (problems.length) { outcome = 'unknown'; detail = 'receipt_mismatch:' + problems.join(','); }\n  else { outcome = 'sent'; detail = 'receipt_ok'; messageId = r.message_id; }\n}\n\nconst followUpDueAt = outcome === 'sent' ? new Date(Date.parse(lead.received_at) + 2 * DAY).toISOString().replace(/\\.\\d{3}Z$/, 'Z') : null;\nconst log = {\n  event_id: lead.lead_id + '-first-reply-' + outcome,\n  lead_id: lead.lead_id,\n  event: 'first_reply_' + outcome,\n  state: outcome,\n  message_id: messageId,\n  follow_up_due_at: followUpDueAt,\n  needs_manual_follow_up: outcome !== 'sent',\n  detail,\n};\nreturn [{ json: { lead, outcome, detail, message_id: messageId, follow_up_due_at: followUpDueAt, log } }];\n"
+      }
+    },
+    {
+      "id": "CRM Log",
+      "name": "CRM Log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 200,
+      "continueOnFail": true,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:18995/crm/log",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.log) }}",
+        "options": {
+          "timeout": 400,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "Finish",
+      "name": "Finish",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Finish: combines the mail outcome with the CRM log answer into one exact result.\nconst mail = $('Validate Mail Receipt').first().json;\nconst res = $input.first().json;\nconst STATE = { sent: 'sent', failed: 'not_sent', unknown: 'unknown' };\nconst record = !res.error && res.statusCode === 200 && res.body && typeof res.body === 'object' ? res.body.lead : null;\nconst logged = !!record && record.lead_id === mail.lead.lead_id && record.reply_state === mail.outcome;\nconst base = { schema_version: 1, lead_id: mail.lead.lead_id };\n\nif (!logged) {\n  // The email outcome is known to us but the CRM does not have it: follow-ups will not be scheduled.\n  const detail = res.error ? (typeof res.error.status === 'number' ? 'http_' + res.error.status : 'no_response') : (record ? 'crm_state_mismatch' : 'http_' + res.statusCode);\n  return [{ json: { result: { ...base, status: 'failed_crm', stage: 'log', detail, email_state: STATE[mail.outcome], message_id: mail.message_id, needs_manual_follow_up: true } } }];\n}\nif (mail.outcome === 'sent') {\n  return [{ json: { result: { ...base, status: 'replied_sent', message_id: mail.message_id, follow_up_due_at: mail.follow_up_due_at, email_state: 'sent' } } }];\n}\nif (mail.outcome === 'failed') {\n  return [{ json: { result: { ...base, status: 'failed_to_send', stage: 'send', detail: mail.detail, email_state: 'not_sent', needs_manual_follow_up: true } } }];\n}\nreturn [{ json: { result: { ...base, status: 'indeterminate', stage: 'send', detail: mail.detail, email_state: 'unknown', needs_manual_follow_up: true } } }];\n"
+      }
+    },
+    {
+      "id": "Result",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map(item => ({ json: item.json.result }));"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Synthetic Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic Lead": {
+      "main": [
+        [
+          {
+            "node": "Validate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Lead": {
+      "main": [
+        [
+          {
+            "node": "Lead Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Accepted?": {
+      "main": [
+        [
+          {
+            "node": "CRM Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Lookup": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Send First Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send First Email?": {
+      "main": [
+        [
+          {
+            "node": "CRM Create",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Create": {
+      "main": [
+        [
+          {
+            "node": "Check CRM Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check CRM Record": {
+      "main": [
+        [
+          {
+            "node": "Lead Stored?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Stored?": {
+      "main": [
+        [
+          {
+            "node": "Send First Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send First Reply": {
+      "main": [
+        [
+          {
+            "node": "Validate Mail Receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Mail Receipt": {
+      "main": [
+        [
+          {
+            "node": "CRM Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM Log": {
+      "main": [
+        [
+          {
+            "node": "Finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "meta": {
+    "demo": "synthetic-local-only",
+    "input_node": "Synthetic Lead",
+    "input_envelope": "lead"
+  }
+}
